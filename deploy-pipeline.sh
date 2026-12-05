@@ -31,9 +31,12 @@ gcloud run deploy "${SERVICE}" \
   --image="${IMAGE}" \
   --region="${REGION}" \
   --port=8080 \
+  --cpu=1 \
   --memory=512Mi \
-  --min-instances=0 \
-  --max-instances=1 \
+  --min-instances=2 \
+  --max-instances=6 \
+  --concurrency=10 \
+  --startup-probe="httpGet.path=/api/health,httpGet.port=8080,initialDelaySeconds=0,periodSeconds=5,timeoutSeconds=3,failureThreshold=12" \
   --service-account="${RUNTIME_SA}" \
   --update-env-vars="PATTERNPROOF_BUCKET=${BUCKET}" \
   --no-allow-unauthenticated \
