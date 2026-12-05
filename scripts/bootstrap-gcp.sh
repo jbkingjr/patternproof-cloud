@@ -33,6 +33,8 @@ echo "=== Enabling required APIs ==="
 
 gcloud services enable \
   run.googleapis.com \
+  compute.googleapis.com \
+  monitoring.googleapis.com \
   cloudbuild.googleapis.com \
   artifactregistry.googleapis.com \
   iam.googleapis.com \
