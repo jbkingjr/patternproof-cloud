@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PatternProof Cloud | Week 3 Prototype',
+  title: 'PatternProof Cloud | Final Project Prototype',
   description: 'Limited structured crochet pattern consistency checker.'
 };
 

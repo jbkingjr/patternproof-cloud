@@ -5,3 +5,8 @@ node_modules/
 coverage/
 *.log
 gha-creds-*.json
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/

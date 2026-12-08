@@ -30,7 +30,7 @@ export default function Home() {
   }
 
   return <main className="shell">
-    <div className="tag">PatternProof Cloud · Week 3 prototype</div>
+    <div className="tag">PatternProof Cloud · Final project prototype</div>
     <h1>Check a structured crochet pattern sample.</h1>
     <p>Paste a JSON pattern to check row numbering and declared stitch totals. This early checker supports only simple stitch tokens and does not prove that a real pattern will work.</p>
     <section className="panel">
