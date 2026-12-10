@@ -1,247 +1,120 @@
 # PatternProof Cloud
 
-IT 360 Cloud DevOps Final Project
+**IT 360 · Final Team Project Portfolio (7.1) · James King · Week 7**
 
-## Project Overview
+PatternProof Cloud is a browser-based prototype for a fictional digital-pattern marketplace. It helps independent crochet-pattern sellers identify missing or duplicate rows, unsupported stitch tokens, and declared stitch-count mismatches before publication. It uses deterministic validation rules on structured JSON; it does not certify that a finished crochet pattern will work.
 
-PatternProof Cloud is a prototype quality-checking tool for
-independent sellers of digital crochet patterns.
+**Demonstration status:** the final application and supporting infrastructure were deployed and tested in a fresh Vocareum Google Cloud project, then removed after evidence collection. The custom domain is no longer an active demonstration endpoint. Use synthetic samples only. The source, configuration, reports and evidence remain available here for review and authorized reconstruction.
 
-The application accepts structured JSON pattern samples and
-checks for issues including missing rows, duplicate row
-numbers, unsupported stitch tokens, and inconsistent
-declared stitch counts.
+## Final project deliverables
 
-The prototype uses defined validation rules. It does not
-guarantee that a real crochet pattern is correct.
+Start here. The five numbered components correspond directly to the assignment requirements; the sixth provides supporting operational procedures.
 
-**Use synthetic samples only.**
+| Component | Deliverable | Implementation and evidence |
+|---|---|---|
+| 01 · Business Project | [One-page business summary (PDF)](portfolio/01-business-project/Business_Project_Summary.pdf) | Business problem, prototype scope and cloud strategy |
+| 02 · CI/CD Pipeline & Automated Deployment | [Pipeline report](portfolio/02-cicd-pipeline/README.md) | [Workflow diagram](portfolio/02-cicd-pipeline/pipeline-architecture.png), [CI YAML](.github/workflows/ci.yml), [Dockerfile](Dockerfile), [deployment script](deploy-pipeline.sh), build and rollback evidence |
+| 03 · Governance & Compliance Policy | [Two-page policy (PDF)](portfolio/03-governance-compliance/Governance_and_Compliance_Policy.pdf) | ISO/IEC 27001, COBIT, privacy, access controls and [IAP restriction evidence](portfolio/evidence/security/week7-09-iap-permission-restriction.png) |
+| 04 · Secure Infrastructure Setup | [Security report](portfolio/04-secure-infrastructure/README.md) | [Authentication flow](portfolio/04-secure-infrastructure/authentication-flow.png), [security checklist](portfolio/04-secure-infrastructure/security-checklist.md), [working storage API evidence](portfolio/evidence/security/week7-05-storage-write-and-denial.png) |
+| 05 · Load Balancing & Traffic Simulation | [Infrastructure report](portfolio/05-load-balancing/README.md) | [Network architecture](portfolio/05-load-balancing/network-architecture.png), [performance report](portfolio/05-load-balancing/performance-report.md), [raw Week 7 statistics](portfolio/evidence/performance/week7/week7_stats.csv) |
+| 06 · Operational Documentation (supplemental) | [Runbook index](portfolio/06-operational-documentation/README.md) | Deployment, troubleshooting, rollback and cleanup instructions |
 
-## Current Status — Week 6
+[Supporting evidence index](portfolio/evidence/README.md) · [Architecture decision history](docs/DECISIONS.md) · [GitHub Actions history](https://github.com/jbkingjr/patternproof-cloud/actions)
 
-- Next.js and TypeScript application
-- Automated unit tests and container builds
-- GitHub Actions continuous integration
-- Google Artifact Registry
-- Authenticated Google Cloud Run deployment
-- Dedicated runtime service account
-- Private Cloud Storage integration
-- Automated GCP infrastructure bootstrap
-- External Application Load Balancer
-- Serverless Network Endpoint Group
-- Custom DNS routing through Cloudflare
-- Google-managed HTTPS certificate
-- Cloud Run autoscaling and startup health probe
-- Authenticated Locust performance testing
-- Cloud Monitoring dashboard
+The individual confirmation/semester reflection and weekly Scrum report are separate Canvas submissions, not part of this public technical portfolio.
 
-Customer authentication, per-seller authorization, and
-production data isolation remain future work.
+## Final implementation at a glance
 
-## Technology Stack
-
-| Component | Technology |
+| Layer | Verified implementation |
 |---|---|
-| Application | Next.js, TypeScript, React |
-| Container | Docker |
-| Runtime | Google Cloud Run |
-| Image registry | Artifact Registry |
-| Storage | Google Cloud Storage |
-| CI | GitHub Actions |
-| Deployment | Google Cloud Shell |
-| Load balancing | Google Cloud Application Load Balancer |
-| DNS | Cloudflare |
-| TLS | Google-managed SSL certificate |
-| Monitoring | Google Cloud Monitoring |
-| Load testing | Locust |
+| Application | Next.js / TypeScript / React, six validator unit tests, sample-only JSON interface and API |
+| Container | Multi-stage Docker build; Node.js 22 runtime, non-root user, port 8080 |
+| Continuous integration | GitHub Actions on pull requests and pushes to main; tests, application build and Docker build |
+| Cloud deployment | Authenticated Cloud Shell script invokes Cloud Build, publishes a versioned Artifact Registry image, deploys Cloud Run and checks health |
+| Traffic | Global external Application Load Balancer, serverless NEG, Cloudflare DNS-only A record and Google-managed HTTPS certificate |
+| Runtime | Cloud Run in us-central1; revision minimum 2, maximum 6, concurrency 10, 1 vCPU, 512 MiB, startup probe `/api/health` |
+| Security | Cloud Run IAM invocation, dedicated runtime service account, ADC, bucket-scoped Storage Object Creator grant, uniform bucket access and public access prevention |
+| Observability | Cloud Monitoring CPU, instance count, request rate and latency; load balancer request logging; authenticated Locust 2.48.0 tests |
 
-## Application Endpoints
+![Final project network architecture](portfolio/05-load-balancing/network-architecture.png)
 
-- GET /api/health
-- POST /api/validate
-- POST /api/storage-smoke-test
+Cloudflare provides DNS resolution; application requests travel to Google's external load balancer. The service scales multiple instances of one Cloud Run application, not multiple independently configured backend services.
 
-Cloud Run invocation requires authentication in the
-current demonstration environment.
+## Demonstration and verification results
 
-## Local Development
+![Final browser interface and valid sample result](portfolio/evidence/application/week7-final-browser-pass.png)
 
-Requires Node.js 22 or later.
+The [valid](portfolio/evidence/application/week7-valid-api-result.png) and [invalid](portfolio/evidence/application/week7-invalid-api-result.png) API samples both returned HTTP 200 because the server processed them successfully; the validation result distinguishes `pass` from `needs-review`. [The final browser error example](portfolio/evidence/application/week7-final-browser-needs-review.png) shows a missing row and count mismatch.
 
-    npm install
-    npm run test
-    npm run dev
-
-Production build:
-
-    npm run build
-    npm start
-
-Container build:
-
-    docker build -t patternproof-cloud .
-    docker run --rm -p 8080:8080 patternproof-cloud
-
-## Repository Automation
-
-| File | Purpose |
+| Verification | Observed result |
 |---|---|
-| deploy-pipeline.sh | Primary cloud deployment pipeline |
-| scripts/bootstrap-gcp.sh | Provision required APIs, IAM, registry, and storage |
-| scripts/setup-load-balancer.sh | Provision external load balancing and HTTPS |
-| scripts/cleanup-gcp.sh | Remove temporary cloud resources |
-| monitoring/week6-dashboard.json | Reusable monitoring configuration |
-| tests/load/locustfile.py | Authenticated synthetic traffic simulation |
-| tests/load/requirements.txt | Load-testing dependencies |
-| docs/DECISIONS.md | Architectural decision history |
-| docs/WEEK6-PERFORMANCE.md | Performance testing results |
+| Fresh deployment | Bootstrap completed; initial Cloud Build permission error resolved on retry without an IAM or code change; six unit tests passed |
+| Automated load balancer setup | 3m 35.309s; DNS and managed TLS verified separately |
+| Dashboard recreation | 1.764s from saved JSON |
+| Invocation checks | HTTP 403 without credentials; HTTP 200 with authorized identity token, direct and through external HTTPS |
+| Secure storage | Authorized synthetic object writes succeeded; unauthenticated POST denied; two objects independently listed after final smoke test |
+| Final application revision | `week-7-final` health marker; deployment completed in 2m 12.413s |
+| Revision recovery | Rollback to original revision in 18.898s; restoration in 17.802s; HTTP 200 after each switch |
+| Source control | [Commit 35fe845](https://github.com/jbkingjr/patternproof-cloud/commit/35fe8450da85e2f61e4ffe0c5eb88ddf62d29123), CI run #9 passed in 56s |
+| Cleanup | Script completed in 2m 11.300s; manual dashboard and build-bucket cleanup followed; [final inventory](portfolio/evidence/cleanup/week7-12-final-inventory.png) and [DNS removal](portfolio/evidence/cleanup/week7-12-dns-removal-verification.png) verified |
 
-The primary verified cloud deployment path is the
-authenticated Cloud Shell deployment pipeline.
+The elapsed times above are command execution times, not measured service downtime. The exact cause of the initial Cloud Build permission error was not established.
 
-Earlier deployment alternatives remain in the repository
-for historical reference and may not include the current
-security and scaling configuration.
+## Traffic simulation results
 
-## Cloud Deployment
+| Metric | Week 6 baseline | Week 6 high demand | Week 7 repeat |
+|---|---:|---:|---:|
+| Configured users | 100 | 500 | 500 |
+| Requests | 14,341 | 59,522 | 56,389 |
+| Failures | 0 | 16 | 10 |
+| Median latency (ms) | 58 | 59 | 50 |
+| Mean latency (ms) | 62.08 | 460.04 | 594.06 |
+| 95th percentile (ms) | 75 | 98 | 85 |
+| 99th percentile (ms) | 170 | 350 | 1,900 |
+| Peak instances | 2 | 5 | 4 |
 
-Use an authorized Google Cloud project. Vocareum project
-IDs may change between sessions.
+Both 500-user runs used a 50-user/s spawn rate and five-minute configured duration. All three runs produced 130,252 requests and 26 failures. Week 7 reduced the failure count and typical response times but had worse tail latency. DNS-resolution errors recurred under load; the cause was not isolated. The observed Week 7 scaling sequence was 2 → 4 → 3 → 2 instances. The 60% dashboard line was a visual reference, not a manually configured Cloud Run CPU threshold. These are synthetic test results, not a production SLA or multi-tenant authorization test.
 
-Clone the repository and run:
+See the [complete performance analysis](portfolio/05-load-balancing/performance-report.md), [Week 6 history](docs/WEEK6-PERFORMANCE.md) and [raw Week 7 CSV evidence](portfolio/evidence/performance/week7/week7_stats.csv).
 
-    bash deploy-pipeline.sh
+## Repository guide
 
-The pipeline provisions required resources, builds the
-container image, runs application tests during the build,
-publishes the image, deploys Cloud Run, and verifies the
-authenticated health endpoint.
-
-To provision external load balancing in a fresh environment:
-
-    bash scripts/setup-load-balancer.sh patternproof.emberpeakdev.com
-
-Configure the Cloudflare DNS record using the IP address
-returned by the script. Keep the DNS record in DNS-only
-mode and verify that the managed SSL certificate is ACTIVE
-before sending authenticated requests.
-
-The consolidated load balancer script is based on the
-successful Week 6 manual deployment. Full execution in a
-fresh project remains a Week 7 verification task.
-
-## Cloud Run Configuration
-
-| Setting | Value |
+| Source or configuration | Purpose |
 |---|---|
-| Region | us-central1 |
-| Minimum instances | 2 |
-| Maximum instances | 6 |
-| Container concurrency | 10 |
-| CPU | 1 vCPU |
-| Memory | 512 MiB |
-| Startup probe | /api/health |
-| Invocation | Authenticated |
+| [app/page.tsx](app/page.tsx) | Browser-based validator interface |
+| [Health endpoint](app/api/health/route.ts), [validation endpoint](app/api/validate/route.ts), [storage smoke test](app/api/storage-smoke-test/route.ts) | Application API |
+| [package.json](package.json) | Dependencies and test/build commands |
+| [Dockerfile](Dockerfile) | Container build and runtime |
+| [CI workflow](.github/workflows/ci.yml) | Automated source-control checks |
+| [deploy-pipeline.sh](deploy-pipeline.sh) | Verified cloud release path |
+| [scripts/bootstrap-gcp.sh](scripts/bootstrap-gcp.sh) | Project-aware infrastructure and IAM setup |
+| [scripts/setup-load-balancer.sh](scripts/setup-load-balancer.sh) | Fresh-environment routing and HTTPS provisioning |
+| [scripts/cleanup-gcp.sh](scripts/cleanup-gcp.sh) | Confirmed teardown of named project resources |
+| [monitoring/week6-dashboard.json](monitoring/week6-dashboard.json) | Dashboard configuration reused in Week 7 |
+| [Locust workload](tests/load/locustfile.py), [requirements](tests/load/requirements.txt) | Repeatable synthetic load test |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Historical and final architectural decisions |
 
-The two-instance minimum is intended for performance
-demonstrations. A lower minimum should be considered for
-idle environments to reduce costs.
+The [manual GitHub deployment workflow](.github/workflows/deploy-cloud-run.yml) and [earlier Cloud Shell script](scripts/deploy-cloud-shell.sh) remain historical alternatives. They are not the verified final release path and do not include all current security/runtime settings. Do not use them as substitutes for the primary pipeline.
 
-## Monitoring
+## Run or reconstruct
 
-Recreate the Week 6 dashboard:
+For local development with Node.js 22:
 
-    gcloud monitoring dashboards create \
-      --config-from-file=monitoring/week6-dashboard.json
+```bash
+npm install
+npm run test
+npm run dev
+```
 
-The dashboard tracks:
+For a future authorized GCP demonstration, follow the [deployment guide](portfolio/06-operational-documentation/deployment-guide.md). The primary entry point is `bash deploy-pipeline.sh` from an authenticated Cloud Shell in the intended project. External load balancing is a separate script; DNS, certificate readiness and dashboard creation require additional steps. These resources can incur costs. Preserve evidence and use the [cleanup guide](portfolio/06-operational-documentation/cleanup-guide.md) after testing.
 
-- Container CPU utilization
-- Container instance count
-- Request rate
-- Request latency
+## Known limitations and next steps
 
-The 60% CPU reference line is not a manually configured
-Cloud Run autoscaling threshold.
+- GitHub Actions performs verified CI; direct GitHub-to-GCP deployment with Workload Identity Federation was blocked by lab permissions. Cloud deployment is scripted but manually initiated.
+- The IAP API was enabled, but the temporary account could not modify Cloud Run IAM policies to enable IAP. The separate Week 4 Timesheet lab demonstrated IAP; PatternProof retained IAM-based invocation protection.
+- Seller sign-in, ownership checks, tenant isolation, retention enforcement, complete audit/alert controls and production data handling are not implemented. Use synthetic data only.
+- Runtime read/delete denial tests, direct-ingress restrictions, and HTTP-to-HTTPS redirection were not verified or implemented as applicable. Do not send identity tokens over HTTP.
+- Repeated DNS failures and long-tail latency need controlled load-generator/network diagnostics; evaluate connection reuse and concurrency settings before production. Consider caching only public static assets.
+- Cloud Run was chosen for the single-service prototype; GKE, Helm, Jenkins, Terraform and Ansible remain lab-demonstrated or evaluated/planned alternatives rather than deployed PatternProof components. Dependency locking and stronger release provenance remain improvements.
 
-## Performance Testing
-
-Install Locust in a Python virtual environment:
-
-    cd tests/load
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -r requirements.txt
-
-Obtain a temporary Google identity token:
-
-    export PATTERNPROOF_TOKEN="$(gcloud auth print-identity-token)"
-
-Launch Locust:
-
-    locust -f locustfile.py \
-      --host=https://patternproof.emberpeakdev.com \
-      --web-host=127.0.0.1 \
-      --web-port=8080
-
-Use Cloud Shell Web Preview to access the Locust interface.
-
-Only run load tests against an authorized, active
-PatternProof deployment.
-
-### Week 6 Results
-
-| Metric | Baseline | Higher demand |
-|---|---:|---:|
-| Concurrent users | 100 | 500 |
-| Total requests | 14,341 | 59,522 |
-| Failures | 0 | 16 |
-| Failure rate | 0% | 0.027% |
-| Median latency | 58 ms | 59 ms |
-| Final reported RPS | 48 | 244.1 |
-| Peak instances | 2 | 5 |
-
-The higher-demand test demonstrated automatic scale-out
-and subsequent scale-in. Transient DNS and connection
-failures and long-tail latency require further investigation.
-
-See docs/WEEK6-PERFORMANCE.md for detailed analysis.
-
-## Security
-
-- Cloud Run requires authenticated invocation.
-- Application storage remains private.
-- Runtime access uses a dedicated service account.
-- Storage permissions follow least-privilege principles.
-- Authentication tokens must never be committed.
-- Authenticated requests must use HTTPS.
-- Only synthetic pattern data is authorized for testing.
-
-Infrastructure authentication does not replace customer
-authentication or per-seller application authorization.
-
-## Resource Cleanup
-
-Save all required evidence before deleting resources.
-
-    bash scripts/cleanup-gcp.sh
-
-Review the active project and confirmation prompts carefully.
-
-The script includes optional deletion of persistent resources.
-Remove the temporary Cloudflare DNS record and project-specific
-monitoring dashboard separately.
-
-## Week 7 Objectives
-
-- Verify complete deployment in a fresh GCP project.
-- Verify the consolidated load balancer setup script.
-- Confirm application functionality and security controls.
-- Investigate performance outliers and transient failures.
-- Evaluate revision rollback and recovery.
-- Complete final architecture and operational documentation.
-- Assemble the portfolio-ready project submission.
-
-## Project Repository
-
-https://github.com/jbkingjr/patternproof-cloud
+The verified application source and four Week 7 performance CSV files are preserved at [the final implementation snapshot](https://github.com/jbkingjr/patternproof-cloud/tree/35fe8450da85e2f61e4ffe0c5eb88ddf62d29123). This portfolio documents that implementation; no live cloud endpoint is required to review it.
